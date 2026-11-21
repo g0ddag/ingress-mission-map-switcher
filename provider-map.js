@@ -1,4 +1,4 @@
-(() => {
+const renderMissionProviderMap = (() => {
   const target = document.querySelector("#map");
   const markerSize = 26;
   const padding = [36, 54, 36, 36];
@@ -127,7 +127,7 @@
     });
   }
 
-  async function loadMap({ source, credentials, preview }, port) {
+  async function loadMap({ source, credentials, preview }, onStatus) {
     let state = "load-error";
     try {
       const sdk = await loadSdk(source, credentials);
@@ -135,22 +135,26 @@
       const coords = await convertWaypoints(source, sdk, preview.points);
       state = "load-error";
       const render = source === "amap" ? renderAmap : renderBaidu;
-      const map = render(sdk, preview.points, coords, preview.sequential, () => {
-        port.postMessage("ready");
-        port.close();
-      });
+      const map = render(sdk, preview.points, coords, preview.sequential, () => onStatus("ready"));
       bindControls(map);
     } catch {
-      port.postMessage(state);
-      port.close();
+      onStatus(state);
     }
   }
 
+  return loadMap;
+})();
+
+(() => {
   let initialized = false;
   window.addEventListener("message", event => {
     if (initialized || event.source !== parent || !event.origin.startsWith("chrome-extension://") ||
         event.ports.length !== 1 || !["amap", "baidu"].includes(event.data?.source)) return;
     initialized = true;
-    void loadMap(event.data, event.ports[0]);
+    const [port] = event.ports;
+    void renderMissionProviderMap(event.data, state => {
+      port.postMessage(state);
+      port.close();
+    });
   });
 })();

@@ -1,8 +1,8 @@
 # Ingress Mission Map Switcher
 
-Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com/) from the extension’s toolbar menu. OpenStreetMap and custom tiles use the editor’s existing map. Amap and Baidu render a provider map inside the mission preview and place the numbered waypoints on it.
+Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com/) from the browser extension’s toolbar menu or the userscript’s **Mission maps** menu. OpenStreetMap and custom tiles use the editor’s existing map. Amap and Baidu render a provider map inside the mission preview and place the numbered waypoints on it.
 
-## Install in Chrome or Brave
+## Browser extension
 
 1. Open the browser’s **Extensions** → **Manage Extensions** page.
 2. Turn on **Developer mode** and click **Load unpacked**.
@@ -12,9 +12,21 @@ Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com
 
 If you already loaded this folder, click **Reload** on the extension’s card, then reload the mission tab after saving any edits.
 
+## Tampermonkey and Greasemonkey
+
+1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey for Firefox](https://addons.mozilla.org/firefox/addon/greasemonkey/).
+2. Open the [installable userscript](https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
+3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
+
+Choose Google Maps, OpenStreetMap, or a compatible custom HTTPS XYZ tile source while editing. For Amap and Baidu, open the mission **Preview**, choose the provider, then enter the credentials listed below inside the preview map. The userscript stores the selected map and custom tile settings in the script manager. It asks for Amap or Baidu credentials each time it opens that provider’s preview. The provider receives the credentials and waypoint coordinates when you click **Load**.
+
+Use one version at a time so a single switcher manages the map. On Chrome or Brave, enable **Allow User Scripts** in Tampermonkey’s extension details if the browser requires it. [Tampermonkey setup](https://www.tampermonkey.net/faq.php#Q209)
+
+To rebuild the installable script after changing its source, run `node userscript/build.mjs` from the repository root.
+
 ## Amap and Baidu credentials
 
-Open a mission’s **Preview** step, then open the extension and expand **Configure Amap and Baidu**. The credentials are stored locally in the browser’s extension storage.
+In the browser extension, open a mission’s **Preview** step, then expand **Configure Amap and Baidu** in the toolbar popup. The browser extension stores the credentials locally.
 
 | Provider | Enter in the extension |
 | --- | --- |
@@ -29,6 +41,8 @@ The preview keeps its original map available while the provider loads. If the SD
 
 - **OpenStreetMap** loads standard raster tiles and shows attribution on the map. The tile service receives the visible tile coordinates. It uses the browser’s HTTP cache and requests tiles as they are displayed. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 - **Custom tiles** accepts an HTTPS Web Mercator raster XYZ endpoint, such as `https://tiles.example.com/{z}/{x}/{y}.png`. Enter your provider’s attribution and maximum tile zoom. Use a provider-authorized browser URL with a public client token if the provider requires one. Tile URLs are visible to the mission page and the browser. Tiles above the configured maximum zoom are enlarged from their parent tiles.
-- The **Open map center in a new tab** links still open Amap or Baidu with the original map’s center when the native preview is visible. [Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point) · [Baidu URI API](https://lbsyun.baidu.com/docs/webapi?title=mapadjustment/uri/web)
+- The browser extension’s **Open map center in a new tab** links open Amap or Baidu with the original map’s center when the native preview is visible. [Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point) · [Baidu URI API](https://lbsyun.baidu.com/docs/webapi?title=mapadjustment/uri/web)
 
 The active basemap is saved locally in the browser. OpenStreetMap and custom tiles need the editor’s Google Maps JavaScript API to initialize. Amap and Baidu need Ingress to load the preview’s waypoint model.
+
+See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map provider data handling.
