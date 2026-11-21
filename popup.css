@@ -1,0 +1,140 @@
+:root {
+  color-scheme: dark;
+  font: 13px/1.45 system-ui, sans-serif;
+  background: #10181a;
+  color: #eef7f6;
+}
+
+body {
+  margin: 0;
+  width: 330px;
+}
+
+main {
+  padding: 17px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+
+h2, p {
+  margin: 0;
+  font-size: 13px;
+}
+
+#status, .hint {
+  color: #acbfbd;
+}
+
+#status {
+  min-height: 20px;
+  margin-top: 4px;
+}
+
+#providers {
+  display: grid;
+  gap: 6px;
+  margin: 13px 0;
+}
+
+button, input {
+  font: inherit;
+  border-radius: 6px;
+  border: 1px solid #405657;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  background: #19272a;
+  padding: 8px 10px;
+  text-align: left;
+}
+
+#providers button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+#providers small {
+  color: #acbfbd;
+  font-size: 11px;
+}
+
+.provider-hint {
+  margin-top: 8px;
+}
+
+button:hover {
+  border-color: #73d0bf;
+}
+
+button[aria-pressed="true"], .save {
+  border-color: #79d8c6;
+  background: #19433e;
+  color: #c9fff3;
+}
+
+button:disabled {
+  cursor: wait;
+}
+
+details, section {
+  border-top: 1px solid #314546;
+  padding-top: 11px;
+  margin-top: 11px;
+}
+
+summary {
+  color: #c6dedb;
+  cursor: pointer;
+}
+
+form {
+  display: grid;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+input {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  background: #0b1214;
+  margin-bottom: 5px;
+}
+
+input::placeholder {
+  color: #899d9b;
+}
+
+#max-zoom {
+  width: 72px;
+}
+
+a {
+  color: #9beaDA;
+}
+
+.links {
+  display: flex;
+  gap: 15px;
+  margin-top: 5px;
+}
+
+:focus-visible {
+  outline: 2px solid #8becd9;
+  outline-offset: 2px;
+}
+
+.form-error {
+  color: #ffb29d;
+}
+
+.form-error:empty {
+  display: none;
+}

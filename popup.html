@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ingress Mission Maps</title>
+    <link rel="stylesheet" href="popup.css">
+    <script src="settings.js" defer></script>
+    <script src="popup.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <h1>Ingress Mission Maps</h1>
+      <p id="status" role="status">Checking the active tab…</p>
+
+      <div id="providers" role="group" aria-label="Basemap">
+        <button type="button" data-source="google" aria-pressed="false">Google Maps</button>
+        <button type="button" data-source="osm" aria-pressed="false">OpenStreetMap</button>
+        <button type="button" data-source="custom" aria-pressed="false">Custom tiles</button>
+        <button type="button" data-source="amap" aria-pressed="false">Amap 高德 <small>Preview</small></button>
+        <button type="button" data-source="baidu" aria-pressed="false">Baidu 百度 <small>Preview</small></button>
+      </div>
+
+      <details id="provider-settings">
+        <summary>Configure Amap and Baidu</summary>
+        <p class="hint provider-hint">Each provider receives the preview’s waypoint coordinates for alignment.</p>
+        <form data-provider="amap">
+          <label for="amap-key">Amap Web/JS API key</label>
+          <input id="amap-key" name="key" type="password" maxlength="128" autocomplete="off" required>
+          <label for="amap-security">Amap JS security code</label>
+          <input id="amap-security" name="securityCode" type="password" maxlength="128" autocomplete="off" required>
+          <button class="save" type="submit">Save and show Amap</button>
+          <p class="form-error" role="alert"></p>
+        </form>
+        <form data-provider="baidu">
+          <label for="baidu-key">Baidu browser AK</label>
+          <input id="baidu-key" name="key" type="password" maxlength="128" autocomplete="off" required>
+          <button class="save" type="submit">Save and show Baidu</button>
+          <p class="form-error" role="alert"></p>
+        </form>
+      </details>
+
+      <details id="custom-settings">
+        <summary>Configure custom tiles</summary>
+        <form id="custom-form">
+          <label for="template">HTTPS XYZ raster tile URL</label>
+          <input id="template" name="template" type="text" inputmode="url" placeholder="https://tiles.example.com/{z}/{x}/{y}.png" maxlength="2048" required>
+          <label for="credit">Map attribution</label>
+          <input id="credit" name="credit" type="text" maxlength="120" required>
+          <label for="credit-url">Attribution link (optional)</label>
+          <input id="credit-url" name="creditUrl" type="url" maxlength="2048">
+          <label for="max-zoom">Maximum tile zoom</label>
+          <input id="max-zoom" name="maxZoom" type="number" min="0" max="22" value="19" required>
+          <p class="hint">Use Web Mercator tiles and a URL intended for browser use.</p>
+          <button class="save" type="submit">Save and apply</button>
+          <p class="form-error" role="alert"></p>
+        </form>
+      </details>
+
+      <section id="external" aria-labelledby="external-heading" hidden>
+        <h2 id="external-heading">Open map center in a new tab</h2>
+        <div class="links">
+          <a id="amap" target="_blank" rel="noopener noreferrer">Amap 高德</a>
+          <a id="baidu" target="_blank" rel="noopener noreferrer">Baidu 百度</a>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
