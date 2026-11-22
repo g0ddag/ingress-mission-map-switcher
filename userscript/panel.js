@@ -54,8 +54,9 @@ root.innerHTML = `
         <select id="source">
           <option value="google">Google Maps</option>
           <option value="osm">OpenStreetMap</option>
+          <option value="gaode">Gaode Roads 高德</option>
           <option value="custom">Custom tiles</option>
-          <option value="amap">Amap (preview)</option>
+          <option value="amap">Amap SDK (preview)</option>
           <option value="baidu">Baidu (preview)</option>
         </select>
       </label>

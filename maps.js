@@ -3,12 +3,16 @@
   delete globalThis.missionBasemapSettings;
   const mapSelector = ".angular-google-map-container";
   const group = "ingress-mission-basemap-";
-  const osm = {
-    template: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    credit: "© OpenStreetMap contributors",
-    creditUrl: "https://www.openstreetmap.org/copyright",
-    maxZoom: 19,
+  const builtInTiles = {
+    osm: {
+      template: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      credit: "© OpenStreetMap contributors",
+      creditUrl: "https://www.openstreetmap.org/copyright",
+      maxZoom: 19,
+    },
+    gaode: globalThis.missionGaodeTiles,
   };
+  delete globalThis.missionGaodeTiles;
   const tileSize = 256;
   const maps = new Map();
   let config = normalize();
@@ -22,10 +26,13 @@
   }
 
   function tileLayer(entry, id, provider, name) {
+    const projection = provider.createProjection?.(google.maps);
     return {
       name,
       alt: name,
+      minZoom: provider.minZoom ?? 0,
       maxZoom: 22,
+      ...(projection && { projection }),
       tileSize: new google.maps.Size(tileSize, tileSize),
 
       getTile(coord, zoom, ownerDocument) {
@@ -65,24 +72,43 @@
     };
   }
 
-  function updateCredit(entry) {
-    const active = entry.map.getMapTypeId() === entry.layerId;
+  function restoreGoogleControls(entry) {
+    if (!entry.googleControls) return;
+    // Use MVCObject.set to restore undefined values as well as explicit options.
+    for (const [name, value] of Object.entries(entry.googleControls)) entry.map.set(name, value);
+    entry.googleControls = null;
+  }
+
+  function updateMapPresentation(entry) {
+    const active = Boolean(entry.layerId) && entry.map.getMapTypeId() === entry.layerId;
     entry.credit.hidden = !active;
-    if (!active) entry.tileError = false;
+    if (active && !entry.googleControls) {
+      const { map } = entry;
+      entry.googleControls = {
+        mapTypeControl: map.get("mapTypeControl"),
+        streetViewControl: map.get("streetViewControl"),
+      };
+      map.setOptions({ mapTypeControl: false, streetViewControl: false });
+      const streetView = map.getStreetView();
+      if (streetView?.getVisible()) streetView.setVisible(false);
+    } else if (!active) {
+      restoreGoogleControls(entry);
+      entry.tileError = false;
+    }
   }
 
   function apply(entry) {
     const { map } = entry;
     const current = map.getMapTypeId();
     if (typeof current === "string" && !current.startsWith(group)) entry.nativeType = current;
-    if (config.source !== "osm" && config.source !== "custom") {
+    const provider = config.source === "custom" ? config.custom : builtInTiles[config.source];
+    if (!provider) {
       if (current?.startsWith(group)) map.setMapTypeId(entry.nativeType);
-      updateCredit(entry);
+      updateMapPresentation(entry);
       return;
     }
 
-    const provider = config.source === "osm" ? osm : config.custom;
-    const id = group + (config.source === "osm" ? "osm" : `custom-${customSlot}`);
+    const id = group + (config.source === "custom" ? `custom-${customSlot}` : config.source);
     if (entry.providers.get(id) !== provider.template + "|" + provider.maxZoom) {
       map.mapTypes.set(id, tileLayer(entry, id, provider, sources[config.source]));
       entry.providers.set(id, provider.template + "|" + provider.maxZoom);
@@ -103,11 +129,12 @@
     entry.layerId = id;
     entry.credit.replaceChildren(creditLabel, entry.creditStatus);
     if (current !== id) map.setMapTypeId(id);
-    updateCredit(entry);
+    updateMapPresentation(entry);
   }
 
   function disconnect(entry) {
     entry.listener.remove();
+    restoreGoogleControls(entry);
     const index = entry.controls.getArray().indexOf(entry.credit);
     if (index >= 0) entry.controls.removeAt(index);
   }
@@ -131,7 +158,7 @@
       creditStatus.style.color = "#922";
       const controls = map.controls[google.maps.ControlPosition.LEFT_BOTTOM];
       const entry = { map, credit, creditStatus, controls, nativeType: "roadmap", providers: new Map() };
-      entry.listener = map.addListener("maptypeid_changed", () => updateCredit(entry));
+      entry.listener = map.addListener("maptypeid_changed", () => updateMapPresentation(entry));
       controls.push(credit);
       maps.set(container, entry);
       apply(entry);
@@ -185,7 +212,8 @@
     scan();
     const entry = [...maps.entries()].find(([container]) => container.getClientRects().length)?.[1];
     const id = entry?.map.getMapTypeId() ?? "";
-    const source = id.startsWith(group) ? (id === group + "osm" ? "osm" : "custom") : "google";
+    const source = id.startsWith(group + "custom-") ? "custom"
+      : id.startsWith(group) ? id.slice(group.length) : "google";
     const center = entry?.map.getCenter();
     const detail = entry ? {
       source,

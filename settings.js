@@ -9,6 +9,7 @@ globalThis.missionBasemapSettings = (() => {
   const sources = {
     google: "Google Maps",
     osm: "OpenStreetMap",
+    gaode: "Gaode Roads",
     custom: "Custom tiles",
     amap: "Amap",
     baidu: "Baidu",

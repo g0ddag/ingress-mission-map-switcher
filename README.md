@@ -1,6 +1,6 @@
 # Ingress Mission Map Switcher
 
-Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com/) from the browser extension’s toolbar menu or the userscript’s **Mission maps** menu. OpenStreetMap and custom tiles use the editor’s existing map. Amap and Baidu render a provider map inside the mission preview and place the numbered waypoints on it.
+Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com/) from the browser extension’s toolbar menu or the userscript’s **Mission maps** menu. OpenStreetMap, Gaode Roads, and custom tiles use the editor’s existing map. The Amap and Baidu SDK options render a provider map in the mission preview.
 
 ## Browser extension
 
@@ -18,7 +18,7 @@ If you already loaded this folder, click **Reload** on the extension’s card, t
 2. Open the [installable userscript](https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
 3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
 
-Choose Google Maps, OpenStreetMap, or a compatible custom HTTPS XYZ tile source while editing. For Amap and Baidu, open the mission **Preview**, choose the provider, then enter the credentials listed below inside the preview map. The userscript stores the selected map and custom tile settings in the script manager. It asks for Amap or Baidu credentials each time it opens that provider’s preview. The provider receives the credentials and waypoint coordinates when you click **Load**.
+Choose Google Maps, OpenStreetMap, Gaode Roads, or a compatible custom HTTPS XYZ tile source while editing. **Gaode Roads 高德** needs no key. For the Amap or Baidu SDK, open the mission **Preview**, choose the provider, then enter the credentials listed below inside the preview map. The userscript stores the selected map and custom tile settings in the script manager. It asks for SDK credentials each time it opens that provider’s preview. The provider receives the credentials and waypoint coordinates when you click **Load**.
 
 Use one version at a time so a single switcher manages the map. On Chrome or Brave, enable **Allow User Scripts** in Tampermonkey’s extension details if the browser requires it. [Tampermonkey setup](https://www.tampermonkey.net/faq.php#Q209)
 
@@ -35,14 +35,17 @@ In the browser extension, open a mission’s **Preview** step, then expand **Con
 
 After saving a key, the extension sends the preview’s waypoint coordinates to the selected provider’s official conversion API. The provider draws the numbered markers and any sequential route using the converted coordinates. Amap uses GCJ‑02 and Baidu uses BD‑09. The maps run in a sandboxed frame. The mission title, descriptions, and portal details stay on the Ingress page. [Amap coordinate conversion](https://lbs.amap.com/api/javascript-api-v2/guide/transform/convertfrom) · [Baidu coordinate conversion](https://lbsyun.baidu.com/docs/jsapi?title=jsapi4%2Fguide%2Fconcept%2Fcoord)
 
-The preview keeps its original map available while the provider loads. If the SDK rejects the credentials, check that the key type and browser usage restrictions allow the extension’s map frame. Amap and Baidu are preview options. Use Google Maps, OpenStreetMap, or custom tiles during waypoint search and selection.
+The preview keeps its original map available while the provider loads. If the SDK rejects the credentials, check that the key type and browser usage restrictions allow the extension’s map frame. The Amap and Baidu SDKs are preview options. Google Maps, OpenStreetMap, Gaode Roads, and custom tiles are available during waypoint search and selection.
 
 ## Map sources
 
 - **OpenStreetMap** loads standard raster tiles and shows attribution on the map. The tile service receives the visible tile coordinates. It uses the browser’s HTTP cache and requests tiles as they are displayed. [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+- **Gaode Roads 高德** uses the Chinese road tiles from the IITC-CE Gaode plugin. It applies an approximate GCJ‑02 projection locally to align the basemap with the editor’s existing WGS‑84 waypoints. Alignment can vary near the offset region’s boundary, and the unofficial tile endpoint can change. [IITC-CE Gaode plugin](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/basemap-gaode.js) · [Offset correction](https://github.com/IITC-CE/ingress-intel-total-conversion/blob/master/plugins/fix-china-map-offset.js)
 - **Custom tiles** accepts an HTTPS Web Mercator raster XYZ endpoint, such as `https://tiles.example.com/{z}/{x}/{y}.png`. Enter your provider’s attribution and maximum tile zoom. Use a provider-authorized browser URL with a public client token if the provider requires one. Tile URLs are visible to the mission page and the browser. Tiles above the configured maximum zoom are enlarged from their parent tiles.
 - The browser extension’s **Open map center in a new tab** links open Amap or Baidu with the original map’s center when the native preview is visible. [Amap URI API](https://lbs.amap.com/api/uri-api/guide/mobile-web/point) · [Baidu URI API](https://lbsyun.baidu.com/docs/webapi?title=mapadjustment/uri/web)
 
-The active basemap is saved locally in the browser. OpenStreetMap and custom tiles need the editor’s Google Maps JavaScript API to initialize. Amap and Baidu need Ingress to load the preview’s waypoint model.
+The active basemap is saved locally in the browser. OpenStreetMap, Gaode Roads, and custom tiles need the editor’s Google Maps JavaScript API to initialize. The Amap and Baidu SDK options need Ingress to load the preview’s waypoint model.
+
+The Map/Satellite, Terrain, and Street View controls are shown on the original Google map. Raster alternatives keep the editor’s navigation controls and display attribution for the renderer and tile source.
 
 See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map provider data handling.

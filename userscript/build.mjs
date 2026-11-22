@@ -2,9 +2,9 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const root = new URL("../", import.meta.url);
 const read = name => readFile(new URL(name, root), "utf8");
-const [manifestText, settings, maps, providerHtml, providerCss, providerJs, ui, providerSetup] =
+const [manifestText, settings, gaode, maps, providerHtml, providerCss, providerJs, ui, providerSetup] =
   await Promise.all([
-    "manifest.json", "settings.js", "maps.js", "provider-map.html", "provider-map.css",
+    "manifest.json", "settings.js", "gaode.js", "maps.js", "provider-map.html", "provider-map.css",
     "provider-map.js", "userscript/panel.js", "userscript/provider-setup.js",
   ].map(read));
 const manifest = JSON.parse(manifestText);
@@ -50,7 +50,7 @@ const result = [
   "if (window.top !== window.self) return;",
   settings.trimEnd(),
   "function installMapRuntime() {",
-  indent(`${settings}\n${maps}`.replaceAll("ingress-mission-basemap", "ingress-mission-userscript")),
+  indent(`${settings}\n${gaode}\n${maps}`.replaceAll("ingress-mission-basemap", "ingress-mission-userscript")),
   "}",
   "const previewDocument = [",
   ...previewDocument.split("\n").map(line => `  ${JSON.stringify(line)},`),

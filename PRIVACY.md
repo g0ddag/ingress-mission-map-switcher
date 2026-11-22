@@ -1,6 +1,6 @@
 # Ingress Mission Map Switcher privacy policy
 
-Last updated November 21, 2026
+Last updated November 22, 2026
 
 This policy describes the Chrome extension operated by the publisher of Ingress Mission Map Switcher. The extension switches the basemap and displays mission waypoints in the Ingress Mission Authoring Tool.
 
@@ -11,7 +11,7 @@ This policy describes the Chrome extension operated by the publisher of Ingress 
 
 ## Map requests
 
-- OpenStreetMap or the selected custom tile host receives tile coordinates for the visible map area. A custom tile host receives any client token included in its configured URL.
+- OpenStreetMap, Gaode (AutoNavi), or the selected custom tile host receives tile coordinates for the visible map area. Gaode Roads, available from version 1.2.0, computes its map projection on the device. A custom tile host receives any client token included in its configured URL.
 - Amap or Baidu receives the corresponding provider credentials to authenticate map requests and the preview’s waypoint coordinates to align the markers. An explicit **Open map center in a new tab** action sends the center coordinates to the provider selected for that action.
 - Google Maps is provided by the Ingress Mission Authoring Tool. Each map provider processes its requests under its own privacy policy. Network requests may include information normally sent by the browser, such as IP address and referrer.
 
