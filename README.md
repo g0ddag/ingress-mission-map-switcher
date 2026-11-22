@@ -10,7 +10,17 @@ Switch maps in the [Ingress Mission Authoring Tool](https://missions.ingress.com
 4. Open a mission map. If the tab was open before installation, reload it after saving any edits.
 5. Open **Ingress Mission Map Switcher** from the toolbar or the Extensions menu and choose a map source. Choose **Google Maps** to return to the editor’s original map.
 
-If you already loaded this folder, click **Reload** on the extension’s card, then reload the mission tab after saving any edits.
+### Update an unpacked installation
+
+1. Update the folder you originally loaded. If you cloned this repository, run `git pull --ff-only` in that folder.
+2. Open `brave://extensions` in Brave or `chrome://extensions` in Chrome and click **Reload** on the **Ingress Mission Map Switcher** card.
+3. Save any in-progress mission edits, then refresh the mission tab. Open the extension menu to choose a basemap.
+
+### Use Gaode Roads
+
+In the mission editor’s **Choose Waypoints** step, open the toolbar menu and select **Gaode Roads 高德**. This option works without an API key. The **Amap** option uses the provider’s SDK in the mission preview and requires the credentials below.
+
+In a live Brave test with version 1.2.0, all six waypoints in a mission near Shekou Sea World stayed in place when switching between OpenStreetMap and Gaode Roads. The surrounding roads and waterfront lined up visually on both basemaps. Map/Satellite and Street View were visible on Google Maps and hidden on Gaode Roads.
 
 ## Tampermonkey and Greasemonkey
 
@@ -46,6 +56,6 @@ The preview keeps its original map available while the provider loads. If the SD
 
 The active basemap is saved locally in the browser. OpenStreetMap, Gaode Roads, and custom tiles need the editor’s Google Maps JavaScript API to initialize. The Amap and Baidu SDK options need Ingress to load the preview’s waypoint model.
 
-The Map/Satellite, Terrain, and Street View controls are shown on the original Google map. Raster alternatives keep the editor’s navigation controls and display attribution for the renderer and tile source.
+OpenStreetMap, Gaode Roads, and custom tiles hide the Google Map/Satellite, Terrain, and Street View controls. They keep the editor’s navigation controls and display attribution for the renderer and tile source. Switching back to **Google Maps** restores the original controls.
 
 See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map provider data handling.
