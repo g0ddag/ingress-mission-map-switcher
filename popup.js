@@ -2,6 +2,10 @@
   const { key, credentialsKey, sources, validateCustom, normalize, providerCredentials } =
     globalThis.missionBasemapSettings;
   const status = document.querySelector("#status");
+  const versionLabel = document.querySelector("#version");
+  if (versionLabel && typeof chrome?.runtime?.getManifest === "function") {
+    versionLabel.textContent = `v${chrome.runtime.getManifest().version}`;
+  }
   const external = document.querySelector("#external");
   const buttons = [...document.querySelectorAll("[data-source]")];
   const fields = document.querySelector("#custom-form");

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ingress Mission Map Switcher",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Switch Ingress Mission maps to OpenStreetMap, Gaode Roads, or custom tiles, with Amap and Baidu previews.",
   "minimum_chrome_version": "111",
   "icons": {

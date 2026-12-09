@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ingress Mission Map Switcher
 // @namespace    https://github.com/g0ddag/ingress-mission-map-switcher
-// @version      1.2.0
+// @version      1.2.1
 // @description  Switch Ingress Mission maps to OpenStreetMap, Gaode Roads, or custom tiles, with Amap and Baidu previews.
 // @homepageURL  https://github.com/g0ddag/ingress-mission-map-switcher
 // @supportURL   https://github.com/g0ddag/ingress-mission-map-switcher/issues
@@ -905,6 +905,7 @@ const previewDocument = [
   "</html>",
   "",
 ].join("\n");
+const scriptVersion = "1.2.1";
 const { sources, normalize, validateCustom } = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
@@ -951,6 +952,7 @@ root.innerHTML = `
     label { display: grid; gap: 4px; }
     select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
     p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
+    .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
     form { display: grid; gap: 7px; margin-top: 10px; }
     [hidden] { display: none; }
   </style>
@@ -976,6 +978,7 @@ root.innerHTML = `
       </form>
       <p id="status" role="status"></p>
       <button id="retry" type="button" hidden>Reload preview map</button>
+      <p class="version">v${scriptVersion}</p>
     </section>
   </details>`;
 document.documentElement.append(host);

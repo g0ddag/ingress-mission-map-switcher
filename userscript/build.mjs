@@ -55,6 +55,7 @@ const result = [
   "const previewDocument = [",
   ...previewDocument.split("\n").map(line => `  ${JSON.stringify(line)},`),
   '].join("\\n");',
+  `const scriptVersion = ${JSON.stringify(manifest.version)};`,
   ui.trimEnd(),
   "})();",
   "",

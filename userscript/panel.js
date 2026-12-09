@@ -44,6 +44,7 @@ root.innerHTML = `
     label { display: grid; gap: 4px; }
     select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
     p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
+    .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
     form { display: grid; gap: 7px; margin-top: 10px; }
     [hidden] { display: none; }
   </style>
@@ -69,6 +70,7 @@ root.innerHTML = `
       </form>
       <p id="status" role="status"></p>
       <button id="retry" type="button" hidden>Reload preview map</button>
+      <p class="version">v${scriptVersion}</p>
     </section>
   </details>`;
 document.documentElement.append(host);
