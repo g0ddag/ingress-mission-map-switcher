@@ -48,7 +48,7 @@ In a live Brave test with version 1.2.0, all six waypoints in a mission near She
 ## Tampermonkey and Greasemonkey
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Greasemonkey for Firefox](https://addons.mozilla.org/firefox/addon/greasemonkey/).
-2. Open the [installable userscript](https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
+2. Open the [installable userscript](https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js) and confirm the install in your script manager.
 3. Reload the [Ingress Mission Authoring Tool](https://missions.ingress.com/) and open **Mission maps** in the bottom-right corner.
 
 Choose Google Maps, OpenStreetMap, Gaode Roads, or a compatible custom HTTPS XYZ tile source while editing. **Gaode Roads 高德** needs no key. For the Amap or Baidu SDK, open the mission **Preview**, choose the provider, then enter the credentials listed below inside the preview map. The userscript stores the selected map and custom tile settings in the script manager. It asks for SDK credentials each time it opens that provider's preview, and the provider receives the credentials and waypoint coordinates when you click **Load**.

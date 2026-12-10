@@ -9,7 +9,7 @@ const [manifestText, settings, gaode, maps, providerHtml, providerCss, providerJ
   ].map(read));
 const manifest = JSON.parse(manifestText);
 const repo = "https://github.com/g0ddag/ingress-mission-map-switcher";
-const install = "https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js";
+const install = "https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js";
 const output = new URL("ingress-mission-map-switcher.user.js", root);
 
 function scriptLiteral(source) {

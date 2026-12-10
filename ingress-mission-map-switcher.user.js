@@ -5,8 +5,8 @@
 // @description  Switch Ingress Mission maps to OpenStreetMap, Gaode Roads, or custom tiles, with Amap and Baidu previews.
 // @homepageURL  https://github.com/g0ddag/ingress-mission-map-switcher
 // @supportURL   https://github.com/g0ddag/ingress-mission-map-switcher/issues
-// @downloadURL  https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js
-// @updateURL    https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/main/ingress-mission-map-switcher.user.js
+// @downloadURL  https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
+// @updateURL    https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
 // @match        https://missions.ingress.com/*
 // @run-at       document-idle
 // @noframes
