@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Ingress Mission Map Switcher
 // @namespace    https://github.com/g0ddag/ingress-mission-map-switcher
-// @version      1.2.2
+// @version      1.2.1
 // @description  Switch Ingress Mission maps to OpenStreetMap, Gaode Roads, or custom tiles, with Amap and Baidu previews.
 // @homepageURL  https://github.com/g0ddag/ingress-mission-map-switcher
 // @supportURL   https://github.com/g0ddag/ingress-mission-map-switcher/issues
@@ -905,7 +905,7 @@ const previewDocument = [
   "</html>",
   "",
 ].join("\n");
-const scriptVersion = "1.2.2";
+const scriptVersion = "1.2.1";
 const { sources, normalize, validateCustom } = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
