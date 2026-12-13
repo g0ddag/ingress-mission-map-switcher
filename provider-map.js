@@ -1,22 +1,19 @@
 const renderMissionProviderMap = (() => {
   const target = document.querySelector("#map");
-  const markerSize = 26;
   const padding = [36, 54, 36, 36];
 
-  function loadSdk(source, credentials) {
+  function loadSdk(credentials) {
     const callback = "ingressMissionMapSdkReady";
-    const isAmap = source === "amap";
-    const url = new URL(isAmap ? "https://webapi.amap.com/maps" : "https://api.map.baidu.com/api");
-    url.searchParams.set("v", isAmap ? "2.0" : "4.0");
-    url.searchParams.set(isAmap ? "key" : "ak", credentials.key);
+    const url = new URL("https://webapi.amap.com/maps");
+    url.searchParams.set("v", "2.0");
+    url.searchParams.set("key", credentials.key);
     url.searchParams.set("callback", callback);
-    if (isAmap) window._AMapSecurityConfig = { securityJsCode: credentials.securityCode };
+    window._AMapSecurityConfig = { securityJsCode: credentials.securityCode };
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       window[callback] = () => {
         delete window[callback];
-        const sdk = isAmap ? window.AMap : window.BMap;
-        if (typeof sdk?.Map === "function") resolve(sdk);
+        if (typeof window.AMap?.Map === "function") resolve(window.AMap);
         else reject(new Error("SDK unavailable"));
       };
       script.addEventListener("error", reject, { once: true });
@@ -39,28 +36,11 @@ const renderMissionProviderMap = (() => {
     });
   }
 
-  function baiduBatch(sdk, points) {
-    return new Promise((resolve, reject) => {
-      const convertor = new sdk.Convertor();
-      const wgs84 = points.map(({ lng, lat }) => new sdk.Point(lng, lat));
-      convertor.translate(wgs84, 1, 5, result => {
-        if (result?.status === 0 && Array.isArray(result.points) && result.points.length === points.length &&
-            result.points.every(point => Number.isFinite(point?.lng) && Number.isFinite(point?.lat))) {
-          resolve(result.points);
-        } else {
-          reject(new Error("Baidu coordinate conversion failed"));
-        }
-      });
-    });
-  }
-
-  async function convertWaypoints(source, sdk, waypoints) {
-    const batchSize = source === "amap" ? 40 : 10;
-    const convert = source === "amap" ? amapBatch : baiduBatch;
+  async function convertWaypoints(sdk, waypoints) {
+    const batchSize = 40;
     const converted = [];
     for (let index = 0; index < waypoints.length; index += batchSize) {
-      const batch = waypoints.slice(index, index + batchSize);
-      converted.push(...await convert(sdk, batch));
+      converted.push(...await amapBatch(sdk, waypoints.slice(index, index + batchSize)));
     }
     return converted;
   }
@@ -85,34 +65,6 @@ const renderMissionProviderMap = (() => {
     return { fit, zoomBy: delta => map.setZoom(map.getZoom() + delta) };
   }
 
-  function renderBaidu(sdk, waypoints, coords, sequential, onReady) {
-    const map = new sdk.Map(target.id);
-    map.addEventListener("tilesloaded", onReady);
-    map.centerAndZoom(coords[0], 17);
-    map.enableScrollWheelZoom();
-    if (sequential && coords.length > 1) {
-      map.addOverlay(new sdk.Polyline(coords, { strokeColor: "#167a70", strokeWeight: 3 }));
-    }
-    waypoints.forEach(({ number }, index) => {
-      const label = new sdk.Label(String(number), {
-        position: coords[index],
-        offset: new sdk.Size(-markerSize / 2, -markerSize / 2),
-      });
-      label.setStyle({
-        boxSizing: "border-box", width: `${markerSize}px`, height: `${markerSize}px`,
-        textAlign: "center", lineHeight: "22px", border: "2px solid #9af7e8",
-        borderRadius: "50%", backgroundColor: "#154c47", color: "#fff",
-        fontSize: "12px", fontWeight: "bold",
-      });
-      map.addOverlay(label);
-    });
-    function fit() {
-      map.setViewport(coords, { enableAnimation: false, margins: padding });
-    }
-    fit();
-    return { fit, zoomBy: delta => map.setZoom(map.getZoom() + delta) };
-  }
-
   function bindControls(map) {
     document.querySelector("#zoom-in").addEventListener("click", () => map.zoomBy(1));
     document.querySelector("#zoom-out").addEventListener("click", () => map.zoomBy(-1));
@@ -127,15 +79,14 @@ const renderMissionProviderMap = (() => {
     });
   }
 
-  async function loadMap({ source, credentials, preview }, onStatus) {
+  async function loadMap({ credentials, preview }, onStatus) {
     let state = "load-error";
     try {
-      const sdk = await loadSdk(source, credentials);
+      const sdk = await loadSdk(credentials);
       state = "conversion-error";
-      const coords = await convertWaypoints(source, sdk, preview.points);
+      const coords = await convertWaypoints(sdk, preview.points);
       state = "load-error";
-      const render = source === "amap" ? renderAmap : renderBaidu;
-      const map = render(sdk, preview.points, coords, preview.sequential, () => onStatus("ready"));
+      const map = renderAmap(sdk, preview.points, coords, preview.sequential, () => onStatus("ready"));
       bindControls(map);
     } catch {
       onStatus(state);
@@ -149,7 +100,7 @@ const renderMissionProviderMap = (() => {
   let initialized = false;
   window.addEventListener("message", event => {
     if (initialized || event.source !== parent || !event.origin.startsWith("chrome-extension://") ||
-        event.ports.length !== 1 || !["amap", "baidu"].includes(event.data?.source)) return;
+        event.ports.length !== 1 || event.data?.source !== "amap") return;
     initialized = true;
     const [port] = event.ports;
     void renderMissionProviderMap(event.data, state => {

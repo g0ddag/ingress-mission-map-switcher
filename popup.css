@@ -125,8 +125,23 @@ input::placeholder {
   color: #899d9b;
 }
 
-#max-zoom {
-  width: 72px;
+.option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.option input {
+  width: auto;
+  margin: 3px 0 0;
+  accent-color: #79d8c6;
+}
+
+.option small {
+  display: block;
+  color: #acbfbd;
+  font-size: 11px;
 }
 
 a {

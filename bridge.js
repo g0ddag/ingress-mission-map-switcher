@@ -12,9 +12,9 @@
   let source;
   function apply(config, credentialsChanged = false, retry = false) {
     // Strings pass between the isolated extension and page worlds.
-    const { source: selected, custom } = config ?? {};
+    const { source: selected, fixGoogleOffset } = config ?? {};
     source = selected;
-    document.dispatchEvent(new CustomEvent(events.config, { detail: JSON.stringify({ source, custom }) }));
+    document.dispatchEvent(new CustomEvent(events.config, { detail: JSON.stringify({ source, fixGoogleOffset }) }));
     preview.apply(source, credentialsChanged, retry);
   }
 

@@ -1,6 +1,6 @@
 globalThis.missionProviderPreview = (() => {
   const previewMap = ".preview-mission .panel-container > .map";
-  const providerNames = { amap: "Amap", baidu: "Baidu" };
+  const providerNames = { amap: "Amap" };
   const extensionOrigin = `chrome-extension://${chrome.runtime.id}`;
   let source;
   let active;

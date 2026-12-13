@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Ingress Mission Map Switcher
 // @namespace    https://github.com/g0ddag/ingress-mission-map-switcher
-// @version      1.2.1
-// @description  Switch Ingress Mission maps to OpenStreetMap, Gaode Roads, or custom tiles, with Amap and Baidu previews.
+// @version      1.3.0
+// @description  Fix the China offset on Google Maps in Ingress Mission maps, or switch to OpenStreetMap or Amap (高德) roads.
 // @homepageURL  https://github.com/g0ddag/ingress-mission-map-switcher
 // @supportURL   https://github.com/g0ddag/ingress-mission-map-switcher/issues
 // @downloadURL  https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
@@ -27,72 +27,29 @@ globalThis.missionBasemapSettings = (() => {
     status: "ingress-mission-basemap:status",
     requestStatus: "ingress-mission-basemap:request-status",
   };
+  // Amap is the English name of 高德 (Gaode): the road tiles and the SDK preview are one provider.
   const sources = {
     google: "Google Maps",
     osm: "OpenStreetMap",
-    gaode: "Gaode Roads",
-    custom: "Custom tiles",
-    amap: "Amap",
-    baidu: "Baidu",
+    gaode: "Amap Roads",
+    amap: "Amap SDK",
   };
 
-  function httpsUrl(value) {
-    try {
-      const url = new URL(value);
-      if (url.protocol === "https:" && !url.username && !url.password) return url;
-    } catch {
-      // Report invalid URLs through the form's validation message.
-    }
-    return null;
-  }
-
-  function validateCustom(data) {
-    const template = String(data?.template ?? "").trim();
-    const credit = String(data?.credit ?? "").trim();
-    const creditUrl = String(data?.creditUrl ?? "").trim();
-    const maxZoom = Number(data?.maxZoom);
-    const tokens = ["{z}", "{x}", "{y}"];
-    const pathAndQuery = /^https:\/\/[^/?#]+([/?][^#]*)/i.exec(template)?.[1] ?? "";
-    const url = httpsUrl(template.replace(/\{[zxy]\}/g, "0"));
-    if (template.length > 2048 || !url || !tokens.every(token => pathAndQuery.includes(token))) {
-      throw new Error("Enter an HTTPS tile URL with {z}, {x}, and {y} in the path or query.");
-    }
-    if (!credit || credit.length > 120) {
-      throw new Error("Enter the tile provider’s attribution, up to 120 characters.");
-    }
-    if (creditUrl && !httpsUrl(creditUrl)) throw new Error("Enter an HTTPS attribution link.");
-    if (!Number.isInteger(maxZoom) || maxZoom < 0 || maxZoom > 22 ||
-        data.maxZoom == null || String(data.maxZoom).trim() === "") {
-      throw new Error("Enter a maximum tile zoom between 0 and 22.");
-    }
-    return { template, credit, creditUrl, maxZoom };
-  }
-
+  // Settings saved by earlier versions may name a source that no longer exists.
   function normalize(data) {
-    let custom = null;
-    if (data?.custom) {
-      try {
-        custom = validateCustom(data.custom);
-      } catch {
-        // Ignore incomplete or obsolete settings.
-      }
-    }
-    const source = Object.hasOwn(sources, data?.source) && (data.source !== "custom" || custom)
-      ? data.source
-      : "google";
-    return { source, custom };
+    const source = Object.hasOwn(sources, data?.source) ? data.source : "google";
+    return { source, fixGoogleOffset: data?.fixGoogleOffset !== false };
   }
 
   function providerCredentials(source, data) {
-    if (source !== "amap" && source !== "baidu") return null;
+    if (source !== "amap") return null;
     const key = String(data?.key ?? "").trim();
     const securityCode = String(data?.securityCode ?? "").trim();
     const code = /^[a-z0-9_-]{1,128}$/i;
-    if (!code.test(key) || (source === "amap" && !code.test(securityCode))) return null;
-    return source === "amap" ? { key, securityCode } : { key };
+    return code.test(key) && code.test(securityCode) ? { key, securityCode } : null;
   }
 
-  return { key, credentialsKey, events, sources, validateCustom, normalize, providerCredentials };
+  return { key, credentialsKey, events, sources, normalize, providerCredentials };
 })();
 function installMapRuntime() {
   globalThis.missionBasemapSettings = (() => {
@@ -103,72 +60,29 @@ function installMapRuntime() {
       status: "ingress-mission-userscript:status",
       requestStatus: "ingress-mission-userscript:request-status",
     };
+    // Amap is the English name of 高德 (Gaode): the road tiles and the SDK preview are one provider.
     const sources = {
       google: "Google Maps",
       osm: "OpenStreetMap",
-      gaode: "Gaode Roads",
-      custom: "Custom tiles",
-      amap: "Amap",
-      baidu: "Baidu",
+      gaode: "Amap Roads",
+      amap: "Amap SDK",
     };
 
-    function httpsUrl(value) {
-      try {
-        const url = new URL(value);
-        if (url.protocol === "https:" && !url.username && !url.password) return url;
-      } catch {
-        // Report invalid URLs through the form's validation message.
-      }
-      return null;
-    }
-
-    function validateCustom(data) {
-      const template = String(data?.template ?? "").trim();
-      const credit = String(data?.credit ?? "").trim();
-      const creditUrl = String(data?.creditUrl ?? "").trim();
-      const maxZoom = Number(data?.maxZoom);
-      const tokens = ["{z}", "{x}", "{y}"];
-      const pathAndQuery = /^https:\/\/[^/?#]+([/?][^#]*)/i.exec(template)?.[1] ?? "";
-      const url = httpsUrl(template.replace(/\{[zxy]\}/g, "0"));
-      if (template.length > 2048 || !url || !tokens.every(token => pathAndQuery.includes(token))) {
-        throw new Error("Enter an HTTPS tile URL with {z}, {x}, and {y} in the path or query.");
-      }
-      if (!credit || credit.length > 120) {
-        throw new Error("Enter the tile provider’s attribution, up to 120 characters.");
-      }
-      if (creditUrl && !httpsUrl(creditUrl)) throw new Error("Enter an HTTPS attribution link.");
-      if (!Number.isInteger(maxZoom) || maxZoom < 0 || maxZoom > 22 ||
-          data.maxZoom == null || String(data.maxZoom).trim() === "") {
-        throw new Error("Enter a maximum tile zoom between 0 and 22.");
-      }
-      return { template, credit, creditUrl, maxZoom };
-    }
-
+    // Settings saved by earlier versions may name a source that no longer exists.
     function normalize(data) {
-      let custom = null;
-      if (data?.custom) {
-        try {
-          custom = validateCustom(data.custom);
-        } catch {
-          // Ignore incomplete or obsolete settings.
-        }
-      }
-      const source = Object.hasOwn(sources, data?.source) && (data.source !== "custom" || custom)
-        ? data.source
-        : "google";
-      return { source, custom };
+      const source = Object.hasOwn(sources, data?.source) ? data.source : "google";
+      return { source, fixGoogleOffset: data?.fixGoogleOffset !== false };
     }
 
     function providerCredentials(source, data) {
-      if (source !== "amap" && source !== "baidu") return null;
+      if (source !== "amap") return null;
       const key = String(data?.key ?? "").trim();
       const securityCode = String(data?.securityCode ?? "").trim();
       const code = /^[a-z0-9_-]{1,128}$/i;
-      if (!code.test(key) || (source === "amap" && !code.test(securityCode))) return null;
-      return source === "amap" ? { key, securityCode } : { key };
+      return code.test(key) && code.test(securityCode) ? { key, securityCode } : null;
     }
 
-    return { key, credentialsKey, events, sources, validateCustom, normalize, providerCredentials };
+    return { key, credentialsKey, events, sources, normalize, providerCredentials };
   })();
 
   /*
@@ -386,7 +300,52 @@ function installMapRuntime() {
     const tileSize = 256;
     const maps = new Map();
     let config = normalize();
-    let customSlot = 0;
+
+    // Google's road map of mainland China is drawn in GCJ-02 while the editor's waypoints are WGS-84,
+    // so the two sit a few hundred metres apart. Giving Google's own road map types the projection the
+    // Amap tiles use moves the tiles under the waypoints. Satellite imagery is already WGS-84, and
+    // hybrid mixes both, so those two are left alone.
+    const offsetTypes = ["roadmap", "terrain"];
+    const refreshId = group + "refresh";
+    const nativeProjections = new WeakMap();
+    let offsetProjection;
+
+    function setGoogleOffset(entry) {
+      const { map } = entry;
+      const wanted = config.fixGoogleOffset;
+      let changed = false;
+      for (const id of offsetTypes) {
+        const type = map.mapTypes.get(id);
+        if (!type || typeof type !== "object") continue;
+        const patched = nativeProjections.has(type);
+        if (wanted && !patched) {
+          offsetProjection ??= builtInTiles.gaode.createProjection(google.maps);
+          nativeProjections.set(type, type.projection);
+          type.projection = offsetProjection;
+        } else if (!wanted && patched) {
+          type.projection = nativeProjections.get(type);
+          nativeProjections.delete(type);
+        }
+        changed ||= wanted !== patched;
+      }
+      if (!changed && entry.googleOffset === wanted) return;
+      entry.googleOffset = wanted;
+
+      // A map reads a type's projection only when the type is selected, so reselect the one on show.
+      const current = map.getMapTypeId();
+      if (!offsetTypes.includes(current)) return;
+      if (!map.mapTypes.get(refreshId)) {
+        map.mapTypes.set(refreshId, {
+          name: "", alt: "", maxZoom: 22, tileSize: new google.maps.Size(tileSize, tileSize),
+          getTile: (coord, zoom, ownerDocument) => ownerDocument.createElement("div"),
+          releaseTile() {},
+        });
+      }
+      entry.refreshing = true;
+      map.setMapTypeId(refreshId);
+      map.setMapTypeId(current);
+      entry.refreshing = false;
+    }
 
     function mapInstance(container) {
       // Angular Google Maps 1.2.1 exposes the native map on the googleMap controller.
@@ -450,6 +409,7 @@ function installMapRuntime() {
     }
 
     function updateMapPresentation(entry) {
+      if (entry.refreshing) return;
       const active = Boolean(entry.layerId) && entry.map.getMapTypeId() === entry.layerId;
       entry.credit.hidden = !active;
       if (active && !entry.googleControls) {
@@ -471,17 +431,18 @@ function installMapRuntime() {
       const { map } = entry;
       const current = map.getMapTypeId();
       if (typeof current === "string" && !current.startsWith(group)) entry.nativeType = current;
-      const provider = config.source === "custom" ? config.custom : builtInTiles[config.source];
+      setGoogleOffset(entry);
+      const provider = builtInTiles[config.source];
       if (!provider) {
         if (current?.startsWith(group)) map.setMapTypeId(entry.nativeType);
         updateMapPresentation(entry);
         return;
       }
 
-      const id = group + (config.source === "custom" ? `custom-${customSlot}` : config.source);
-      if (entry.providers.get(id) !== provider.template + "|" + provider.maxZoom) {
+      const id = group + config.source;
+      if (!entry.providers.has(id)) {
         map.mapTypes.set(id, tileLayer(entry, id, provider, sources[config.source]));
-        entry.providers.set(id, provider.template + "|" + provider.maxZoom);
+        entry.providers.add(id);
       }
 
       const creditLabel = document.createElement(provider.creditUrl ? "a" : "span");
@@ -527,7 +488,7 @@ function installMapRuntime() {
         const creditStatus = document.createElement("div");
         creditStatus.style.color = "#922";
         const controls = map.controls[google.maps.ControlPosition.LEFT_BOTTOM];
-        const entry = { map, credit, creditStatus, controls, nativeType: "roadmap", providers: new Map() };
+        const entry = { map, credit, creditStatus, controls, nativeType: "roadmap", providers: new Set() };
         entry.listener = map.addListener("maptypeid_changed", () => updateMapPresentation(entry));
         controls.push(credit);
         maps.set(container, entry);
@@ -572,7 +533,6 @@ function installMapRuntime() {
       } catch {
         return;
       }
-      if (JSON.stringify(config.custom) !== JSON.stringify(next.custom)) customSlot = 1 - customSlot;
       config = next;
       scan();
       for (const entry of maps.values()) apply(entry);
@@ -582,11 +542,13 @@ function installMapRuntime() {
       scan();
       const entry = [...maps.entries()].find(([container]) => container.getClientRects().length)?.[1];
       const id = entry?.map.getMapTypeId() ?? "";
-      const source = id.startsWith(group + "custom-") ? "custom"
-        : id.startsWith(group) ? id.slice(group.length) : "google";
+      const source = Object.hasOwn(builtInTiles, id.slice(group.length)) && id.startsWith(group)
+        ? id.slice(group.length) : "google";
       const center = entry?.map.getCenter();
       const detail = entry ? {
         source,
+        // True while Google's own road map is on show with the offset correction applied.
+        offsetFixed: source === "google" && config.fixGoogleOffset && offsetTypes.includes(id),
         tileError: Boolean(entry.tileError),
         center: center ? { lat: center.lat(), lng: center.lng(), zoom: entry.map.getZoom() } : null,
       } : null;
@@ -616,7 +578,7 @@ const previewDocument = [
   "    <meta charset=\"utf-8\">",
   "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">",
   "    <title>Mission preview map</title>",
-  "    <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://*.amap.com https://*.autonavi.com https://*.baidu.com https://*.bdstatic.com https://*.bdimg.com https://*.bcebos.com; style-src 'self' 'unsafe-inline' https:; connect-src https:; img-src https: data: blob:; font-src https: data:; worker-src blob:; frame-src https: blob:; form-action 'none'\"><style>html, body, #map, iframe {",
+  "    <meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' https://*.amap.com https://*.autonavi.com; style-src 'self' 'unsafe-inline' https:; connect-src https:; img-src https: data: blob:; font-src https: data:; worker-src blob:; frame-src https: blob:; form-action 'none'\"><style>html, body, #map, iframe {",
   "  width: 100%;",
   "  height: 100%;",
   "  padding: 0;",
@@ -680,23 +642,20 @@ const previewDocument = [
   "    </div>",
   "  <script>const renderMissionProviderMap = (() => {",
   "  const target = document.querySelector(\"#map\");",
-  "  const markerSize = 26;",
   "  const padding = [36, 54, 36, 36];",
   "",
-  "  function loadSdk(source, credentials) {",
+  "  function loadSdk(credentials) {",
   "    const callback = \"ingressMissionMapSdkReady\";",
-  "    const isAmap = source === \"amap\";",
-  "    const url = new URL(isAmap ? \"https://webapi.amap.com/maps\" : \"https://api.map.baidu.com/api\");",
-  "    url.searchParams.set(\"v\", isAmap ? \"2.0\" : \"4.0\");",
-  "    url.searchParams.set(isAmap ? \"key\" : \"ak\", credentials.key);",
+  "    const url = new URL(\"https://webapi.amap.com/maps\");",
+  "    url.searchParams.set(\"v\", \"2.0\");",
+  "    url.searchParams.set(\"key\", credentials.key);",
   "    url.searchParams.set(\"callback\", callback);",
-  "    if (isAmap) window._AMapSecurityConfig = { securityJsCode: credentials.securityCode };",
+  "    window._AMapSecurityConfig = { securityJsCode: credentials.securityCode };",
   "    return new Promise((resolve, reject) => {",
   "      const script = document.createElement(\"script\");",
   "      window[callback] = () => {",
   "        delete window[callback];",
-  "        const sdk = isAmap ? window.AMap : window.BMap;",
-  "        if (typeof sdk?.Map === \"function\") resolve(sdk);",
+  "        if (typeof window.AMap?.Map === \"function\") resolve(window.AMap);",
   "        else reject(new Error(\"SDK unavailable\"));",
   "      };",
   "      script.addEventListener(\"error\", reject, { once: true });",
@@ -719,28 +678,11 @@ const previewDocument = [
   "    });",
   "  }",
   "",
-  "  function baiduBatch(sdk, points) {",
-  "    return new Promise((resolve, reject) => {",
-  "      const convertor = new sdk.Convertor();",
-  "      const wgs84 = points.map(({ lng, lat }) => new sdk.Point(lng, lat));",
-  "      convertor.translate(wgs84, 1, 5, result => {",
-  "        if (result?.status === 0 && Array.isArray(result.points) && result.points.length === points.length &&",
-  "            result.points.every(point => Number.isFinite(point?.lng) && Number.isFinite(point?.lat))) {",
-  "          resolve(result.points);",
-  "        } else {",
-  "          reject(new Error(\"Baidu coordinate conversion failed\"));",
-  "        }",
-  "      });",
-  "    });",
-  "  }",
-  "",
-  "  async function convertWaypoints(source, sdk, waypoints) {",
-  "    const batchSize = source === \"amap\" ? 40 : 10;",
-  "    const convert = source === \"amap\" ? amapBatch : baiduBatch;",
+  "  async function convertWaypoints(sdk, waypoints) {",
+  "    const batchSize = 40;",
   "    const converted = [];",
   "    for (let index = 0; index < waypoints.length; index += batchSize) {",
-  "      const batch = waypoints.slice(index, index + batchSize);",
-  "      converted.push(...await convert(sdk, batch));",
+  "      converted.push(...await amapBatch(sdk, waypoints.slice(index, index + batchSize)));",
   "    }",
   "    return converted;",
   "  }",
@@ -765,34 +707,6 @@ const previewDocument = [
   "    return { fit, zoomBy: delta => map.setZoom(map.getZoom() + delta) };",
   "  }",
   "",
-  "  function renderBaidu(sdk, waypoints, coords, sequential, onReady) {",
-  "    const map = new sdk.Map(target.id);",
-  "    map.addEventListener(\"tilesloaded\", onReady);",
-  "    map.centerAndZoom(coords[0], 17);",
-  "    map.enableScrollWheelZoom();",
-  "    if (sequential && coords.length > 1) {",
-  "      map.addOverlay(new sdk.Polyline(coords, { strokeColor: \"#167a70\", strokeWeight: 3 }));",
-  "    }",
-  "    waypoints.forEach(({ number }, index) => {",
-  "      const label = new sdk.Label(String(number), {",
-  "        position: coords[index],",
-  "        offset: new sdk.Size(-markerSize / 2, -markerSize / 2),",
-  "      });",
-  "      label.setStyle({",
-  "        boxSizing: \"border-box\", width: `${markerSize}px`, height: `${markerSize}px`,",
-  "        textAlign: \"center\", lineHeight: \"22px\", border: \"2px solid #9af7e8\",",
-  "        borderRadius: \"50%\", backgroundColor: \"#154c47\", color: \"#fff\",",
-  "        fontSize: \"12px\", fontWeight: \"bold\",",
-  "      });",
-  "      map.addOverlay(label);",
-  "    });",
-  "    function fit() {",
-  "      map.setViewport(coords, { enableAnimation: false, margins: padding });",
-  "    }",
-  "    fit();",
-  "    return { fit, zoomBy: delta => map.setZoom(map.getZoom() + delta) };",
-  "  }",
-  "",
   "  function bindControls(map) {",
   "    document.querySelector(\"#zoom-in\").addEventListener(\"click\", () => map.zoomBy(1));",
   "    document.querySelector(\"#zoom-out\").addEventListener(\"click\", () => map.zoomBy(-1));",
@@ -807,15 +721,14 @@ const previewDocument = [
   "    });",
   "  }",
   "",
-  "  async function loadMap({ source, credentials, preview }, onStatus) {",
+  "  async function loadMap({ credentials, preview }, onStatus) {",
   "    let state = \"load-error\";",
   "    try {",
-  "      const sdk = await loadSdk(source, credentials);",
+  "      const sdk = await loadSdk(credentials);",
   "      state = \"conversion-error\";",
-  "      const coords = await convertWaypoints(source, sdk, preview.points);",
+  "      const coords = await convertWaypoints(sdk, preview.points);",
   "      state = \"load-error\";",
-  "      const render = source === \"amap\" ? renderAmap : renderBaidu;",
-  "      const map = render(sdk, preview.points, coords, preview.sequential, () => onStatus(\"ready\"));",
+  "      const map = renderAmap(sdk, preview.points, coords, preview.sequential, () => onStatus(\"ready\"));",
   "      bindControls(map);",
   "    } catch {",
   "      onStatus(state);",
@@ -829,7 +742,7 @@ const previewDocument = [
   "  let initialized = false;",
   "  window.addEventListener(\"message\", event => {",
   "    if (initialized || event.source !== parent || !event.origin.startsWith(\"chrome-extension://\") ||",
-  "        event.ports.length !== 1 || ![\"amap\", \"baidu\"].includes(event.data?.source)) return;",
+  "        event.ports.length !== 1 || event.data?.source !== \"amap\") return;",
   "    initialized = true;",
   "    const [port] = event.ports;",
   "    void renderMissionProviderMap(event.data, state => {",
@@ -843,16 +756,16 @@ const previewDocument = [
   "  controls.hidden = true;",
   "",
   "  function showSetup({ source, preview }, port) {",
-  "    const amap = source === \"amap\";",
-  "    const name = amap ? \"Amap\" : \"Baidu\";",
+  "    const name = \"Amap\";",
   "    const form = document.createElement(\"form\");",
   "    form.style.cssText = \"position:absolute;inset:0;z-index:101;display:grid;align-content:center;gap:8px;padding:20px;overflow:auto;background:#10181a;color:#eef7f6;font:14px system-ui\";",
   "    form.innerHTML = `",
   "      <strong>${name} preview</strong>",
   "      <span>Waypoint coordinates are sent to ${name} to align the markers.</span>",
-  "      <label for=\"map-key\">${amap ? \"Web JS API key\" : \"Browser AK\"}</label>",
+  "      <label for=\"map-key\">Web JS API key</label>",
   "      <input id=\"map-key\" name=\"key\" type=\"password\" required maxlength=\"128\" autocomplete=\"off\">",
-  "      ${amap ? '<label for=\"security-code\">JS security code</label><input id=\"security-code\" name=\"securityCode\" type=\"password\" required maxlength=\"128\" autocomplete=\"off\">' : \"\"}",
+  "      <label for=\"security-code\">JS security code</label>",
+  "      <input id=\"security-code\" name=\"securityCode\" type=\"password\" required maxlength=\"128\" autocomplete=\"off\">",
   "      <button type=\"submit\">Load ${name}</button>",
   "      <span role=\"status\"></span>`;",
   "    document.body.append(form);",
@@ -862,8 +775,8 @@ const previewDocument = [
   "      event.preventDefault();",
   "      const fields = new FormData(form);",
   "      const key = fields.get(\"key\").trim();",
-  "      const securityCode = fields.get(\"securityCode\")?.trim();",
-  "      if (!key || (amap && !securityCode)) {",
+  "      const securityCode = fields.get(\"securityCode\").trim();",
+  "      if (!key || !securityCode) {",
   "        status.textContent = \"Enter the credentials issued by the map provider.\";",
   "        return;",
   "      }",
@@ -896,7 +809,7 @@ const previewDocument = [
   "  window.addEventListener(\"message\", event => {",
   "    if (initialized || event.source !== parent || event.origin !== \"https://missions.ingress.com\" ||",
   "        event.data?.type !== \"ingress-mission-userscript:provider\" ||",
-  "        ![\"amap\", \"baidu\"].includes(event.data.source) || event.ports.length !== 1) return;",
+  "        event.data.source !== \"amap\" || event.ports.length !== 1) return;",
   "    initialized = true;",
   "    showSetup(event.data, event.ports[0]);",
   "  });",
@@ -905,8 +818,8 @@ const previewDocument = [
   "</html>",
   "",
 ].join("\n");
-const scriptVersion = "1.2.1";
-const { sources, normalize, validateCustom } = globalThis.missionBasemapSettings;
+const scriptVersion = "1.3.0";
+const { sources, normalize } = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
 const storageKey = "missionBasemap";
@@ -953,7 +866,8 @@ root.innerHTML = `
     select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
     p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
     .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
-    form { display: grid; gap: 7px; margin-top: 10px; }
+    .option { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 12px; }
+    .option input { width: auto; margin: 2px 0 0; }
     [hidden] { display: none; }
   </style>
   <details>
@@ -963,19 +877,11 @@ root.innerHTML = `
         <select id="source">
           <option value="google">Google Maps</option>
           <option value="osm">OpenStreetMap</option>
-          <option value="gaode">Gaode Roads 高德</option>
-          <option value="custom">Custom tiles</option>
-          <option value="amap">Amap SDK (preview)</option>
-          <option value="baidu">Baidu (preview)</option>
+          <option value="gaode">Amap Roads 高德</option>
+          <option value="amap">Amap SDK 高德 (preview)</option>
         </select>
       </label>
-      <form hidden>
-        <label>HTTPS XYZ tile URL<input name="template" type="text" placeholder="https://tiles.example.com/{z}/{x}/{y}.png" maxlength="2048" required></label>
-        <label>Map attribution<input name="credit" type="text" maxlength="120" required></label>
-        <label>Attribution link (optional)<input name="creditUrl" type="url" maxlength="2048"></label>
-        <label>Maximum tile zoom<input name="maxZoom" type="number" min="0" max="22" value="19" required></label>
-        <button type="submit">Save and apply</button>
-      </form>
+      <label class="option"><input id="offset" type="checkbox" checked>Fix the China offset on Google Maps</label>
       <p id="status" role="status"></p>
       <button id="retry" type="button" hidden>Reload preview map</button>
       <p class="version">v${scriptVersion}</p>
@@ -984,7 +890,7 @@ root.innerHTML = `
 document.documentElement.append(host);
 const menu = root.querySelector("details");
 const selected = root.querySelector("#source");
-const form = root.querySelector("form");
+const offset = root.querySelector("#offset");
 const status = root.querySelector("#status");
 const retry = root.querySelector("#retry");
 selected.disabled = true;
@@ -1073,7 +979,7 @@ function showPreview(target, preview) {
 }
 
 function isPreviewSource() {
-  return config.source === "amap" || config.source === "baidu";
+  return config.source === "amap";
 }
 
 function findPreview() {
@@ -1103,7 +1009,9 @@ function updateStatus() {
   } else if (view?.tileError) {
     status.textContent = "Some map tiles failed to load.";
   } else {
-    status.textContent = view ? `Showing ${sources[view.source]}.` : "Open a mission map to see your selection.";
+    status.textContent = view
+      ? `Showing ${sources[view.source]}${view.offsetFixed ? ", China offset fixed" : ""}.`
+      : "Open a mission map to see your selection.";
   }
 }
 
@@ -1136,37 +1044,25 @@ function apply() {
 }
 
 async function save(next) {
-  selected.disabled = true;
+  selected.disabled = offset.disabled = true;
   try {
     await GM.setValue(storageKey, JSON.stringify(next));
     config = next;
     apply();
   } catch {
     selected.value = config.source;
-    form.hidden = config.source !== "custom";
+    offset.checked = config.fixGoogleOffset;
     status.textContent = "The map preference could not be saved.";
   } finally {
-    selected.disabled = false;
+    selected.disabled = offset.disabled = false;
   }
 }
 
 selected.addEventListener("change", () => {
-  const source = selected.value;
-  form.hidden = source !== "custom";
-  if (source === "custom" && !config.custom) {
-    form.elements.template.focus();
-    return;
-  }
-  void save({ ...config, source });
+  void save({ ...config, source: selected.value });
 });
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  try {
-    const custom = validateCustom(Object.fromEntries(new FormData(form)));
-    void save({ source: "custom", custom });
-  } catch (error) {
-    status.textContent = error.message;
-  }
+offset.addEventListener("change", () => {
+  void save({ ...config, fixGoogleOffset: offset.checked });
 });
 menu.addEventListener("toggle", () => {
   if (menu.open) refreshPreview();
@@ -1184,8 +1080,7 @@ async function start() {
     // Start with Google Maps when saved settings are unavailable.
   }
   selected.value = config.source;
-  form.hidden = config.source !== "custom";
-  for (const [name, value] of Object.entries(config.custom ?? {})) form.elements[name].value = value;
+  offset.checked = config.fixGoogleOffset;
   selected.disabled = false;
   apply();
 }

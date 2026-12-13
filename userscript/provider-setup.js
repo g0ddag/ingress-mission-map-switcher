@@ -3,16 +3,16 @@
   controls.hidden = true;
 
   function showSetup({ source, preview }, port) {
-    const amap = source === "amap";
-    const name = amap ? "Amap" : "Baidu";
+    const name = "Amap";
     const form = document.createElement("form");
     form.style.cssText = "position:absolute;inset:0;z-index:101;display:grid;align-content:center;gap:8px;padding:20px;overflow:auto;background:#10181a;color:#eef7f6;font:14px system-ui";
     form.innerHTML = `
       <strong>${name} preview</strong>
       <span>Waypoint coordinates are sent to ${name} to align the markers.</span>
-      <label for="map-key">${amap ? "Web JS API key" : "Browser AK"}</label>
+      <label for="map-key">Web JS API key</label>
       <input id="map-key" name="key" type="password" required maxlength="128" autocomplete="off">
-      ${amap ? '<label for="security-code">JS security code</label><input id="security-code" name="securityCode" type="password" required maxlength="128" autocomplete="off">' : ""}
+      <label for="security-code">JS security code</label>
+      <input id="security-code" name="securityCode" type="password" required maxlength="128" autocomplete="off">
       <button type="submit">Load ${name}</button>
       <span role="status"></span>`;
     document.body.append(form);
@@ -22,8 +22,8 @@
       event.preventDefault();
       const fields = new FormData(form);
       const key = fields.get("key").trim();
-      const securityCode = fields.get("securityCode")?.trim();
-      if (!key || (amap && !securityCode)) {
+      const securityCode = fields.get("securityCode").trim();
+      if (!key || !securityCode) {
         status.textContent = "Enter the credentials issued by the map provider.";
         return;
       }
@@ -56,7 +56,7 @@
   window.addEventListener("message", event => {
     if (initialized || event.source !== parent || event.origin !== "https://missions.ingress.com" ||
         event.data?.type !== "ingress-mission-userscript:provider" ||
-        !["amap", "baidu"].includes(event.data.source) || event.ports.length !== 1) return;
+        event.data.source !== "amap" || event.ports.length !== 1) return;
     initialized = true;
     showSetup(event.data, event.ports[0]);
   });

@@ -1,6 +1,5 @@
 (() => {
-  const { key, credentialsKey, sources, validateCustom, normalize, providerCredentials } =
-    globalThis.missionBasemapSettings;
+  const { key, credentialsKey, sources, normalize, providerCredentials } = globalThis.missionBasemapSettings;
   const status = document.querySelector("#status");
   const versionLabel = document.querySelector("#version");
   if (versionLabel && typeof chrome?.runtime?.getManifest === "function") {
@@ -8,8 +7,7 @@
   }
   const external = document.querySelector("#external");
   const buttons = [...document.querySelectorAll("[data-source]")];
-  const fields = document.querySelector("#custom-form");
-  const formError = fields.querySelector(".form-error");
+  const offsetOption = document.querySelector("#fix-google-offset");
   const providerForms = [...document.querySelectorAll("form[data-provider]")];
   const saveButtons = [...document.querySelectorAll("form .save")];
   let config = normalize();
@@ -31,7 +29,7 @@
     external.hidden = !Number.isFinite(center?.lat) || !Number.isFinite(center?.lng);
     if (external.hidden) return;
 
-    const { lat, lng, zoom } = center;
+    const { lat, lng } = center;
     const amap = new URL("https://uri.amap.com/marker");
     amap.search = new URLSearchParams({
       position: `${lng.toFixed(6)},${lat.toFixed(6)}`,
@@ -40,18 +38,7 @@
       src: "ingress-mission-map-switcher",
       callnative: "0",
     });
-    const baidu = new URL("https://api.map.baidu.com/marker");
-    baidu.search = new URLSearchParams({
-      location: `${lat.toFixed(6)},${lng.toFixed(6)}`,
-      title: "Mission map center",
-      content: "Ingress Mission Authoring Tool",
-      coord_type: "wgs84",
-      output: "html",
-      zoom: String(Math.max(3, Math.min(19, Math.round(zoom || 16)))),
-      src: "webapp.ingressmission.mapswitcher",
-    });
     document.querySelector("#amap").href = amap;
-    document.querySelector("#baidu").href = baidu;
   }
 
   function render(view) {
@@ -83,21 +70,21 @@
       }
     } else {
       status.textContent = view
-        ? view.tileError ? "Some tiles failed to load. Try another basemap." : `Showing ${sources[effective]}`
+        ? view.tileError ? "Some tiles failed to load. Try another basemap."
+          : `Showing ${sources[effective]}${view.offsetFixed ? ", China offset fixed" : ""}`
         : `${sources[config.source]} selected. Open a mission map to see it.`;
     }
     updateExternalLinks(provider?.state === "ready" ? null : view?.center);
   }
 
   function setBusy(busy) {
-    for (const button of [...buttons, ...saveButtons]) button.disabled = busy;
+    for (const control of [...buttons, ...saveButtons, offsetOption]) control.disabled = busy;
   }
 
   async function save(next, nextCredentials) {
     clearTimeout(updateTimer);
     updateGeneration++;
     setBusy(true);
-    formError.textContent = "";
     try {
       const updates = { [key]: next };
       if (nextCredentials) updates[credentialsKey] = nextCredentials;
@@ -106,6 +93,7 @@
       if (nextCredentials) credentials = nextCredentials;
       render(await tabMessage({ type: "apply-basemap", config }));
     } catch {
+      offsetOption.checked = config.fixGoogleOffset;
       status.textContent = "The basemap preference could not be saved.";
     } finally {
       setBusy(false);
@@ -115,12 +103,7 @@
   for (const button of buttons) {
     button.addEventListener("click", () => {
       const { source } = button.dataset;
-      if (source === "custom" && !config.custom) {
-        document.querySelector("#custom-settings").open = true;
-        fields.elements.template.focus();
-        return;
-      }
-      if (["amap", "baidu"].includes(source) && !providerCredentials(source, credentials[source])) {
+      if (source === "amap" && !providerCredentials(source, credentials[source])) {
         document.querySelector("#provider-settings").open = true;
         document.querySelector(`#${source}-key`).focus();
         return;
@@ -129,14 +112,8 @@
     });
   }
 
-  fields.addEventListener("submit", event => {
-    event.preventDefault();
-    try {
-      const custom = validateCustom(Object.fromEntries(new FormData(fields)));
-      void save({ source: "custom", custom });
-    } catch (error) {
-      formError.textContent = error.message;
-    }
+  offsetOption.addEventListener("change", () => {
+    void save({ ...config, fixGoogleOffset: offsetOption.checked });
   });
 
   for (const form of providerForms) {
@@ -163,9 +140,7 @@
       config = normalize(stored[key]);
       credentials = stored[credentialsKey] ?? {};
       [activeTab] = tabs;
-      for (const [field, value] of Object.entries(config.custom ?? {})) {
-        fields.elements[field].value = value;
-      }
+      offsetOption.checked = config.fixGoogleOffset;
       for (const form of providerForms) {
         const saved = providerCredentials(form.dataset.provider, credentials[form.dataset.provider]);
         for (const [field, value] of Object.entries(saved ?? {})) form.elements[field].value = value;

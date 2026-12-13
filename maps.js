@@ -16,7 +16,52 @@
   const tileSize = 256;
   const maps = new Map();
   let config = normalize();
-  let customSlot = 0;
+
+  // Google's road map of mainland China is drawn in GCJ-02 while the editor's waypoints are WGS-84,
+  // so the two sit a few hundred metres apart. Giving Google's own road map types the projection the
+  // Amap tiles use moves the tiles under the waypoints. Satellite imagery is already WGS-84, and
+  // hybrid mixes both, so those two are left alone.
+  const offsetTypes = ["roadmap", "terrain"];
+  const refreshId = group + "refresh";
+  const nativeProjections = new WeakMap();
+  let offsetProjection;
+
+  function setGoogleOffset(entry) {
+    const { map } = entry;
+    const wanted = config.fixGoogleOffset;
+    let changed = false;
+    for (const id of offsetTypes) {
+      const type = map.mapTypes.get(id);
+      if (!type || typeof type !== "object") continue;
+      const patched = nativeProjections.has(type);
+      if (wanted && !patched) {
+        offsetProjection ??= builtInTiles.gaode.createProjection(google.maps);
+        nativeProjections.set(type, type.projection);
+        type.projection = offsetProjection;
+      } else if (!wanted && patched) {
+        type.projection = nativeProjections.get(type);
+        nativeProjections.delete(type);
+      }
+      changed ||= wanted !== patched;
+    }
+    if (!changed && entry.googleOffset === wanted) return;
+    entry.googleOffset = wanted;
+
+    // A map reads a type's projection only when the type is selected, so reselect the one on show.
+    const current = map.getMapTypeId();
+    if (!offsetTypes.includes(current)) return;
+    if (!map.mapTypes.get(refreshId)) {
+      map.mapTypes.set(refreshId, {
+        name: "", alt: "", maxZoom: 22, tileSize: new google.maps.Size(tileSize, tileSize),
+        getTile: (coord, zoom, ownerDocument) => ownerDocument.createElement("div"),
+        releaseTile() {},
+      });
+    }
+    entry.refreshing = true;
+    map.setMapTypeId(refreshId);
+    map.setMapTypeId(current);
+    entry.refreshing = false;
+  }
 
   function mapInstance(container) {
     // Angular Google Maps 1.2.1 exposes the native map on the googleMap controller.
@@ -80,6 +125,7 @@
   }
 
   function updateMapPresentation(entry) {
+    if (entry.refreshing) return;
     const active = Boolean(entry.layerId) && entry.map.getMapTypeId() === entry.layerId;
     entry.credit.hidden = !active;
     if (active && !entry.googleControls) {
@@ -101,17 +147,18 @@
     const { map } = entry;
     const current = map.getMapTypeId();
     if (typeof current === "string" && !current.startsWith(group)) entry.nativeType = current;
-    const provider = config.source === "custom" ? config.custom : builtInTiles[config.source];
+    setGoogleOffset(entry);
+    const provider = builtInTiles[config.source];
     if (!provider) {
       if (current?.startsWith(group)) map.setMapTypeId(entry.nativeType);
       updateMapPresentation(entry);
       return;
     }
 
-    const id = group + (config.source === "custom" ? `custom-${customSlot}` : config.source);
-    if (entry.providers.get(id) !== provider.template + "|" + provider.maxZoom) {
+    const id = group + config.source;
+    if (!entry.providers.has(id)) {
       map.mapTypes.set(id, tileLayer(entry, id, provider, sources[config.source]));
-      entry.providers.set(id, provider.template + "|" + provider.maxZoom);
+      entry.providers.add(id);
     }
 
     const creditLabel = document.createElement(provider.creditUrl ? "a" : "span");
@@ -157,7 +204,7 @@
       const creditStatus = document.createElement("div");
       creditStatus.style.color = "#922";
       const controls = map.controls[google.maps.ControlPosition.LEFT_BOTTOM];
-      const entry = { map, credit, creditStatus, controls, nativeType: "roadmap", providers: new Map() };
+      const entry = { map, credit, creditStatus, controls, nativeType: "roadmap", providers: new Set() };
       entry.listener = map.addListener("maptypeid_changed", () => updateMapPresentation(entry));
       controls.push(credit);
       maps.set(container, entry);
@@ -202,7 +249,6 @@
     } catch {
       return;
     }
-    if (JSON.stringify(config.custom) !== JSON.stringify(next.custom)) customSlot = 1 - customSlot;
     config = next;
     scan();
     for (const entry of maps.values()) apply(entry);
@@ -212,11 +258,13 @@
     scan();
     const entry = [...maps.entries()].find(([container]) => container.getClientRects().length)?.[1];
     const id = entry?.map.getMapTypeId() ?? "";
-    const source = id.startsWith(group + "custom-") ? "custom"
-      : id.startsWith(group) ? id.slice(group.length) : "google";
+    const source = Object.hasOwn(builtInTiles, id.slice(group.length)) && id.startsWith(group)
+      ? id.slice(group.length) : "google";
     const center = entry?.map.getCenter();
     const detail = entry ? {
       source,
+      // True while Google's own road map is on show with the offset correction applied.
+      offsetFixed: source === "google" && config.fixGoogleOffset && offsetTypes.includes(id),
       tileError: Boolean(entry.tileError),
       center: center ? { lat: center.lat(), lng: center.lng(), zoom: entry.map.getZoom() } : null,
     } : null;

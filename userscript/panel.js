@@ -1,4 +1,4 @@
-const { sources, normalize, validateCustom } = globalThis.missionBasemapSettings;
+const { sources, normalize } = globalThis.missionBasemapSettings;
 delete globalThis.missionBasemapSettings;
 
 const storageKey = "missionBasemap";
@@ -45,7 +45,8 @@ root.innerHTML = `
     select, input, button { font: inherit; width: 100%; min-width: 0; box-sizing: border-box; padding: 6px; }
     p { margin: 8px 0 0; font-size: 12px; color: #bbd0ce; }
     .version { margin-top: 8px; text-align: right; font: 500 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: #8ea7a4; }
-    form { display: grid; gap: 7px; margin-top: 10px; }
+    .option { display: flex; align-items: flex-start; gap: 6px; margin-top: 10px; font-size: 12px; }
+    .option input { width: auto; margin: 2px 0 0; }
     [hidden] { display: none; }
   </style>
   <details>
@@ -55,19 +56,11 @@ root.innerHTML = `
         <select id="source">
           <option value="google">Google Maps</option>
           <option value="osm">OpenStreetMap</option>
-          <option value="gaode">Gaode Roads 高德</option>
-          <option value="custom">Custom tiles</option>
-          <option value="amap">Amap SDK (preview)</option>
-          <option value="baidu">Baidu (preview)</option>
+          <option value="gaode">Amap Roads 高德</option>
+          <option value="amap">Amap SDK 高德 (preview)</option>
         </select>
       </label>
-      <form hidden>
-        <label>HTTPS XYZ tile URL<input name="template" type="text" placeholder="https://tiles.example.com/{z}/{x}/{y}.png" maxlength="2048" required></label>
-        <label>Map attribution<input name="credit" type="text" maxlength="120" required></label>
-        <label>Attribution link (optional)<input name="creditUrl" type="url" maxlength="2048"></label>
-        <label>Maximum tile zoom<input name="maxZoom" type="number" min="0" max="22" value="19" required></label>
-        <button type="submit">Save and apply</button>
-      </form>
+      <label class="option"><input id="offset" type="checkbox" checked>Fix the China offset on Google Maps</label>
       <p id="status" role="status"></p>
       <button id="retry" type="button" hidden>Reload preview map</button>
       <p class="version">v${scriptVersion}</p>
@@ -76,7 +69,7 @@ root.innerHTML = `
 document.documentElement.append(host);
 const menu = root.querySelector("details");
 const selected = root.querySelector("#source");
-const form = root.querySelector("form");
+const offset = root.querySelector("#offset");
 const status = root.querySelector("#status");
 const retry = root.querySelector("#retry");
 selected.disabled = true;
@@ -165,7 +158,7 @@ function showPreview(target, preview) {
 }
 
 function isPreviewSource() {
-  return config.source === "amap" || config.source === "baidu";
+  return config.source === "amap";
 }
 
 function findPreview() {
@@ -195,7 +188,9 @@ function updateStatus() {
   } else if (view?.tileError) {
     status.textContent = "Some map tiles failed to load.";
   } else {
-    status.textContent = view ? `Showing ${sources[view.source]}.` : "Open a mission map to see your selection.";
+    status.textContent = view
+      ? `Showing ${sources[view.source]}${view.offsetFixed ? ", China offset fixed" : ""}.`
+      : "Open a mission map to see your selection.";
   }
 }
 
@@ -228,37 +223,25 @@ function apply() {
 }
 
 async function save(next) {
-  selected.disabled = true;
+  selected.disabled = offset.disabled = true;
   try {
     await GM.setValue(storageKey, JSON.stringify(next));
     config = next;
     apply();
   } catch {
     selected.value = config.source;
-    form.hidden = config.source !== "custom";
+    offset.checked = config.fixGoogleOffset;
     status.textContent = "The map preference could not be saved.";
   } finally {
-    selected.disabled = false;
+    selected.disabled = offset.disabled = false;
   }
 }
 
 selected.addEventListener("change", () => {
-  const source = selected.value;
-  form.hidden = source !== "custom";
-  if (source === "custom" && !config.custom) {
-    form.elements.template.focus();
-    return;
-  }
-  void save({ ...config, source });
+  void save({ ...config, source: selected.value });
 });
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  try {
-    const custom = validateCustom(Object.fromEntries(new FormData(form)));
-    void save({ source: "custom", custom });
-  } catch (error) {
-    status.textContent = error.message;
-  }
+offset.addEventListener("change", () => {
+  void save({ ...config, fixGoogleOffset: offset.checked });
 });
 menu.addEventListener("toggle", () => {
   if (menu.open) refreshPreview();
@@ -276,8 +259,7 @@ async function start() {
     // Start with Google Maps when saved settings are unavailable.
   }
   selected.value = config.source;
-  form.hidden = config.source !== "custom";
-  for (const [name, value] of Object.entries(config.custom ?? {})) form.elements[name].value = value;
+  offset.checked = config.fixGoogleOffset;
   selected.disabled = false;
   apply();
 }
