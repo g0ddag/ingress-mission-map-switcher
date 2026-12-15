@@ -8,8 +8,10 @@ const [manifestText, settings, gaode, maps, providerHtml, providerCss, providerJ
     "provider-map.js", "userscript/panel.js", "userscript/provider-setup.js",
   ].map(read));
 const manifest = JSON.parse(manifestText);
-const repo = "https://github.com/g0ddag/ingress-mission-map-switcher";
-const install = "https://raw.githubusercontent.com/g0ddag/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js";
+const repo = "https://github.com/anomvc/ingress-mission-map-switcher";
+// Script managers know an installed script by its name and namespace, so this keeps the account's old name.
+const namespace = "https://github.com/g0ddag/ingress-mission-map-switcher";
+const install = "https://raw.githubusercontent.com/anomvc/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js";
 const output = new URL("ingress-mission-map-switcher.user.js", root);
 
 function scriptLiteral(source) {
@@ -26,7 +28,7 @@ const previewDocument = providerHtml
 
 const metadata = `// ==UserScript==
 // @name         ${manifest.name}
-// @namespace    ${repo}
+// @namespace    ${namespace}
 // @version      ${manifest.version}
 // @description  ${manifest.description}
 // @homepageURL  ${repo}
