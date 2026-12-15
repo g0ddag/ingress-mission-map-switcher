@@ -112,3 +112,9 @@ Baidu previews and custom tile URLs are no longer supported. After updating, a s
 ## Privacy
 
 See the [Chrome extension privacy policy](PRIVACY.md) for local storage and map provider data handling.
+
+---
+
+## License
+
+Source code is licensed under the [MIT License](LICENSE). `gaode.js` is based on [IITC-CE](https://github.com/IITC-CE/ingress-intel-total-conversion) and keeps its ISC License (see [NOTICE](NOTICE)).

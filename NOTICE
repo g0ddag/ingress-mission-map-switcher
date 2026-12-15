@@ -1,0 +1,9 @@
+Third-party code in this repository is not covered by the MIT license in LICENSE:
+
+- gaode.js, and the copy of it inside ingress-mission-map-switcher.user.js: based on
+  the basemap-gaode plugin by johnd0e and the fix-china-map-offset plugin by modos189,
+  from Ingress Intel Total Conversion - Community Edition (IITC-CE), ISC License.
+  The copyright notice and the license are at the top of gaode.js.
+  https://github.com/IITC-CE/ingress-intel-total-conversion
+- The coordinate transform in the same file comes from PRCoords, CC0 1.0.
+  https://github.com/Artoria2e5/PRCoords
