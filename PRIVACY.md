@@ -23,4 +23,4 @@ Settings and provider credentials stay in local extension storage until they are
 
 ## Contact
 
-Questions about the extension can be raised in the project’s [GitHub Issues](https://github.com/anomvc/ingress-mission-map-switcher/issues). Keep credentials and private mission details out of public issue reports.
+Questions about the extension can be raised in the project’s [GitHub Issues](https://github.com/ngaicde/ingress-mission-map-switcher/issues). Keep credentials and private mission details out of public issue reports.

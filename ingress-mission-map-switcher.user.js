@@ -3,10 +3,10 @@
 // @namespace    https://github.com/g0ddag/ingress-mission-map-switcher
 // @version      1.3.1
 // @description  Fix the China offset on Google Maps in Ingress Mission maps, or switch to OpenStreetMap or Amap (高德) roads.
-// @homepageURL  https://github.com/anomvc/ingress-mission-map-switcher
-// @supportURL   https://github.com/anomvc/ingress-mission-map-switcher/issues
-// @downloadURL  https://raw.githubusercontent.com/anomvc/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
-// @updateURL    https://raw.githubusercontent.com/anomvc/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
+// @homepageURL  https://github.com/ngaicde/ingress-mission-map-switcher
+// @supportURL   https://github.com/ngaicde/ingress-mission-map-switcher/issues
+// @downloadURL  https://raw.githubusercontent.com/ngaicde/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
+// @updateURL    https://raw.githubusercontent.com/ngaicde/ingress-mission-map-switcher/master/ingress-mission-map-switcher.user.js
 // @match        https://missions.ingress.com/*
 // @run-at       document-idle
 // @noframes
